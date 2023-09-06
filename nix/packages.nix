@@ -59,6 +59,7 @@
           # `~myuser/.nix-profile/bin/asd-mount-helper`.
           postInstall = ''
             wrapProgram $out/bin/anything-sync-daemon --prefix PATH : "''${out}/bin" --suffix PATH : ${lib.makeBinPath buildInputs}
+            wrapProgram $out/bin/asd-mount-helper --suffix PATH : ${lib.makeBinPath (with pkgs; [coreutils utillinux])}
           '';
 
           meta = {
