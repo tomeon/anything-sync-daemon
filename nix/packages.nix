@@ -22,7 +22,7 @@
           procps
           pv
           rsync
-          utillinux
+          util-linux
           zstd
         ];
       in
