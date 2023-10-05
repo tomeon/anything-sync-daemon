@@ -135,7 +135,7 @@ fi
 x="${b%/*}/.${b##*/}-backup_asd"
 
 case "$1" in
-    setup|before|after|crash|flag|unflag|umountb|umountv|umountx)
+    setup|before|after|crash|flag|flagged|unflag|umountb|umountv|umountx)
         "$@"
         exit
         ;;
