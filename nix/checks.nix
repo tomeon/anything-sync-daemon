@@ -306,7 +306,7 @@
           src = self;
         } ''
           current="''${src}/doc/nixos-modules.md"
-          target=${config.packages.docs}
+          target=${config.packages.nixosDocs}
 
           if ! [ -f "$current" ]; then
             printf 1>&2 -- 'missing "%s"; please generate documentation with `mkoptdocs`.\n' "$current"
