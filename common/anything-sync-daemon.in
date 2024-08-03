@@ -985,7 +985,7 @@ setup_early() {
 
       ASDCONFDIR="${ASDCONFDIR:-"${XDG_CONFIG_HOME:-${HOME?}/.config}/asd"}"
 
-      if [[ -z "${ASDRUNDIR:-}" ]] && [[ -n "${RUNTIME_DIRECTORY}" ]]; then
+      if [[ -z "${ASDRUNDIR:-}" ]] && [[ -n "${RUNTIME_DIRECTORY:-}" ]]; then
         ASDRUNDIR="${RUNTIME_DIRECTORY%%:*}"
       fi
 
