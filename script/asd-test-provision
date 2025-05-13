@@ -1,0 +1,418 @@
+#!/bin/sh
+
+atp_maybe_cd() {
+  if [ -n "${1:-"${ATP_WD:-}"}" ]; then
+    cd "${1:-"$ATP_WD"}"
+  fi
+}
+
+atp_uninstall() (
+  atp_maybe_cd "$@"
+
+  # Run these explicitly, as we want to unsync before (potentially)
+  # re-installing `asd`, and the `uninstall-systemd-all` target does not have
+  # `stop-asd` or `disable-systemd` as prerequisites.
+  make stop-asd || :
+  make disable-systemd || :
+
+  make uninstall-systemd-all || :
+
+  systemctl revert asd.service || :
+  systemctl revert asd-resync.service || :
+
+  rm -f /etc/asd.conf /etc/asd/asd.conf
+)
+
+atp_install() (
+  atp_maybe_cd "$@"
+
+  make install-systemd-all
+
+  rm -rf /run/asd
+
+  printf  -- '
+  WHATTOSYNC=(%s)
+  USE_OVERLAYFS=1
+' "$ATP_WHATTOSYNC" | sed 's/^[[:space:]]*//' > /etc/asd.conf
+
+  install -D /etc/asd.conf /etc/asd/asd.conf
+)
+
+atp_wait_for_service_done() {
+  unit="${1?}"
+  shift
+
+  if [ "$(systemctl show -P RemainAfterExit "$unit")" = yes ]; then
+    active_state_done=active
+    sub_state_done=exited
+  else
+    active_state_done=inactive
+    sub_state_done=dead
+  fi
+
+  duration=1
+  iteration=1
+  while true; do
+    {
+      read -r active_state
+      read -r sub_state
+    } <<SYSTEMCTL_SHOW
+$(systemctl show -P ActiveState -P SubState "$unit")
+SYSTEMCTL_SHOW
+
+    if [ "$active_state" = "$active_state_done" ] && [ "$sub_state" = "$sub_state_done" ]; then
+      return
+    fi
+
+    sleep "$duration"
+
+    iteration="$(( iteration + 1 ))"
+
+    if [ "$iteration" -gt 5 ]; then
+      break
+    fi
+
+    duration="$(( duration * 2 ))"
+  done
+
+  journalctl --no-pager --unit="$unit"
+
+  return 1
+}
+
+atp_manage_svc() {
+  systemctl daemon-reload
+
+  for unit in asd.service asd-resync.service; do
+    systemctl cat "$unit"
+    systemctl restart "$unit" || rc="$?"
+    atp_wait_for_service_done "$unit" || return
+    atp_wait_for_flag "${ATP_WHATTOSYNC?internal error}" || rc="$?"
+    journalctl --no-pager --unit="$unit" || :
+  done
+
+  return "${rc:-0}"
+}
+
+atp_prep() {
+  atp_uninstall "$@"
+  atp_install "$@"
+}
+
+atp_setup() (
+  atp_prep "$@"
+  atp_manage_svc
+)
+
+atp_match_os_release_id() {
+  [ -n "${1:-}" ] || return
+  [ -f /etc/os-release ] || return
+  # shellcheck disable=SC1091
+  (unset ID; . /etc/os-release 2>/dev/null || exit; [ "${ID:-}" =  "${1?}" ])
+}
+
+atp_match_lsb_release_distrib_id() {
+  [ -n "${1:-}" ] || return
+  [ -f /etc/lsb-release ] || return
+  # shellcheck disable=SC1091
+  (unset DISTRIB_ID; . /etc/lsb-release 2>/dev/null || exit; [ "${DISTRIB_ID:-}" =  "${1?}" ])
+}
+
+atp_looks_like_archlinux() {
+  [ -f /etc/arch-release ] || atp_match_os_release_id arch
+}
+
+atp_looks_like_ubuntu() {
+  atp_match_os_release_id ubuntu || atp_match_lsb_release_distrib_id Ubuntu
+}
+
+if atp_looks_like_archlinux; then
+  ATP_WHATTOSYNC=/var/lib/pacman
+
+  atp_init_pkg_mgr() {
+    journalctl -f 1>&2 &
+    journalctl_f_fd="$!"
+
+    wkd_sync_svc=archlinux-keyring-wkd-sync.service
+    systemctl reset-failed "$wkd_sync_svc" || :
+    systemctl restart "$wkd_sync_svc"
+
+    atp_wait_for_service_done "$wkd_sync_svc" || : # best-effort; ignore errors
+
+    kill -INT "$journalctl_f_fd" || :
+  }
+
+  atp_update_pkgs() {
+    pacman -Syyu --noconfirm
+  }
+
+  atp_install_build_deps() {
+    pacman -Syy --noconfirm make man-db pandoc
+  }
+
+  atp_install_runtime_deps() {
+    pacman -Syy --noconfirm gawk pv rsync sudo tar zstd
+  }
+
+  atp_install_test_deps() {
+    pacman -Syy --noconfirm git
+  }
+elif atp_looks_like_ubuntu; then
+  ATP_WHATTOSYNC=/var/lib/apt
+
+  atp_init_pkg_mgr() {
+    :
+  }
+
+  atp_update_pkgs() {
+    apt -y update && apt -y upgrade
+  }
+
+  atp_install_build_deps() {
+    apt -y install make man-db pandoc
+  }
+
+  atp_install_runtime_deps() {
+    apt -y install gawk pv rsync sudo tar zstd
+  }
+
+  atp_install_test_deps() {
+    apt -y install git rsync
+  }
+else
+  printf 1>&2 -- '%s: error: running on an unsupported Linux distribution; this script supports only Arch Linux and Ubuntu.\n' "${0##*/}"
+  exit 64
+fi
+
+atp_sha256sum_r() (
+  # Change to the target path to make it easier to compare different
+  # hierarchies: all of the paths will start with the same `./` prefix,
+  # regardless of the "root"/starting path.
+  cd "${1?}" || return
+  find . -type f -exec sha256sum '{}' '+' | sort
+)
+
+atp_cmp_with_diff() {
+  if cmp "${1?}" "${2?}"; then
+    echo "${1?} and ${2?} are identical"
+  else
+    rc="$?"
+    echo 1>&2 "${1?} and ${2?} differ: "
+    diff -U3 "${1?}" "${2?}"
+    return "$rc"
+  fi
+}
+
+atp_in_tmpdir() (
+  # shellcheck disable=SC2317,SC2329
+  atp_in_tmpdir_cleanup() {
+    if [ -n "${tmpdir:-}" ]; then
+      rm --one-file-system --preserve-root -rf "$tmpdir"
+    fi
+  }
+
+  trap atp_in_tmpdir_cleanup EXIT
+
+  tmpdir="$(mktemp -d)"
+
+  cd "$tmpdir"
+
+  "$@"
+)
+
+atp_with_tmp_git_worktree() (
+  git_dir="$(git rev-parse --path-format=absolute --git-dir)"
+
+  # shellcheck disable=SC2317,SC2329
+  atp_with_tmp_git_worktree_callback() {
+      git clone -- "$git_dir" .
+      "$@"
+  }
+
+  atp_in_tmpdir atp_with_tmp_git_worktree_callback "$@"
+)
+
+atp_wait_for_flag() {
+  flagged_path="${1?internal error}"
+  shift 1>/dev/null 2>&1 || :
+
+  max_tries="${1:-60}"
+
+  tries=1
+  until [ -e "${flagged_path}/.flagged" ]; do
+    tries="$(( tries + 1 ))"
+
+    if [ "$tries" -gt "$max_tries" ]; then
+      return 1
+    fi
+
+    sleep 1
+  done
+}
+
+atp_unit_override_text() {
+      printf -- '[Service]
+Environment="ASDNOV1PATHS=yes"
+RuntimeDirectory=asd
+RuntimeDirectoryPreserve=true
+'
+}
+
+atp_install_unit_override_with_systemctl_edit() {
+  atp_unit_override_text | systemctl edit --system --runtime --drop-in=nov1paths.conf --stdin "${1?internal error}"
+}
+
+atp_install_unit_override_fallback() {
+  unit="${1?}"
+  override="/etc/systemd/system/${unit}.d/nov1paths.conf"
+  mkdir -p "${override%/*}"
+  atp_unit_override_text > "$override"
+  systemctl daemon-reload
+}
+
+atp_install_unit_override() {
+  atp_install_unit_override_with_systemctl_edit "$@" && return
+
+  atp_install_unit_override() {
+    atp_install_unit_override_fallback "$@"
+  }
+
+  atp_install_unit_override "$@"
+}
+
+atp_run_tests() (
+  # shellcheck disable=SC2317,SC2329
+  atp_run_tests_callback() {
+    head="$(git rev-parse HEAD)"
+    tag=v6.0.0
+
+    # `v6.0.0`, v1 paths
+
+    git checkout "$tag"
+
+    atp_setup "$@"
+
+    tgt="${ATP_WHATTOSYNC?internal error}"
+    src_v1="/tmp/asd-root/${tgt}"
+    src_v2="/run/asd/asd-root/${tgt}"
+
+    atp_wait_for_flag "$src_v1"
+
+    tgt_tag_v1="tgt.${tag}.v1.sha256sums"
+    src_tag_v1="src.${tag}.v1.sha256sums"
+
+    atp_sha256sum_r "$tgt" > "$tgt_tag_v1"
+    atp_sha256sum_r "$src_v1" > "$src_tag_v1"
+
+    # `HEAD`, v1 paths
+
+    git checkout "$head"
+
+    atp_setup "$@"
+
+    atp_wait_for_flag "$src_v1"
+
+    tgt_head_v1="tgt.${head}.v1.sha256sums"
+    src_head_v1="src.${head}.v1.sha256sums"
+
+    atp_sha256sum_r "$tgt" > "$tgt_head_v1"
+    atp_sha256sum_r "$src_v1" > "$src_head_v1"
+
+    atp_prep "$@"
+
+    for unit in asd.service asd-resync.service; do
+      atp_install_unit_override "$unit"
+    done
+
+    atp_manage_svc
+
+    atp_wait_for_flag "$src_v2"
+
+    tgt_head_v2="tgt.${head}.v2.sha256sums"
+    src_head_v2="src.${head}.v2.sha256sums"
+
+    atp_sha256sum_r "$tgt" > "$tgt_head_v2"
+    atp_sha256sum_r "$src_v2" > "$src_head_v2"
+
+    rc="$?"
+
+    # Iterate over the list of checksum files, in pairs; if the elements
+    # of each such pairing are identical to one another, then transitively
+    # *all* checksum files are identical to one another.
+    last="$tgt_tag_v1"
+    for current in "$src_tag_v1" "$tgt_head_v1" "$src_head_v1" "$tgt_head_v2" "$src_head_v2"; do
+      atp_cmp_with_diff "$last" "$current" || rc="$?"
+      last="$current"
+    done
+
+    if [ "$rc" = 0 ]; then
+      echo SUCCESS
+    else
+      echo 1>&2 FAILURE
+    fi
+
+    return "$rc"
+  }
+
+  atp_with_tmp_git_worktree atp_run_tests_callback "$@"
+)
+
+atp_init() (
+  atp_maybe_cd "$@"
+
+  atp_init_pkg_mgr
+  atp_update_pkgs
+  atp_install_build_deps
+  atp_install_runtime_deps
+  atp_setup
+)
+
+atp_test() (
+  atp_maybe_cd "$@"
+
+  atp_install_test_deps
+  atp_run_tests "$@"
+)
+
+atp_need_escalation() {
+  # shellcheck disable=SC3028
+  [ "${EUID:-"$(id -u 2>/dev/null)"}" != 0 ] && command -v sudo 1>/dev/null 2>&1
+}
+
+atp_escalate() {
+  # shellcheck disable=SC3028
+  exec sudo -n /usr/bin/env ATP_DEBUG="${ATP_DEBUG:-}" ATP_WD="${ATP_WD:-}" \
+    "${BASH_SOURCE:-"$0"}" "$@"
+}
+
+if [ -z "${BASH:-}" ] || ! (return 0) 1>/dev/null 2>&1; then
+  PS4='+ ${BASH_SOURCE:-${0}}@${LINENO:-0}${FUNCNAME:+#${FUNCNAME}()}: '
+
+  set -eu
+
+  if [ -n "${ATP_DEBUG:-}" ]; then
+    set -x
+  fi
+
+  ATP_WD="${ATP_WD:-/vagrant}"
+
+  if atp_need_escalation; then
+    atp_escalate "$@"
+  fi
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      init|test)
+        op="atp_${1}"
+        ;;
+      *)
+        echo 1>&2 "Usage: ${0##*/} {init,test}"
+        exit 69
+        ;;
+    esac
+
+    shift
+  done
+
+  "$op" "$@"
+fi
