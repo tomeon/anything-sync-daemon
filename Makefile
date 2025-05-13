@@ -106,6 +106,9 @@ install:
 	$(Q)echo
 	$(Q)echo "or check out the Makefile for specific rules"
 
+# XXX Once this runs, the `stop-asd` and `uninstall-systemd` targets are
+# unlikely to work, as the target `asd` and `asd-mount-helper` executables will
+# be gone.
 uninstall-bin:
 	$(RM) "$(DESTDIR)$(BINDIR)/$(PN)"
 	$(RM) "$(DESTDIR)$(BINDIR)/asd"
