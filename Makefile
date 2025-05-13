@@ -152,4 +152,12 @@ uninstall:
 clean:
 	$(RM) -f common/$(PN)
 
-.PHONY: help install-bin install-man install-cron install-systemd install-upstart install-systemd-all install-upstart-all install uninstall-bin uninstall-man uninstall-cron uninstall-systemd uninstall-upstart uninstall-systemd-all uninstall clean
+.PHONY: help
+.PHONY: stop-asd disable-systemd
+.PHONY: install-bin install-man install-cron
+.PHONY: install-systemd install-upstart install-systemd-all install-upstart-all
+.PHONY: install
+.PHONY: uninstall-bin uninstall-man uninstall-cron
+.PHONY: uninstall-systemd uninstall-upstart uninstall-systemd-all uninstall-upstart-all
+.PHONY: uninstall
+.PHONY: clean
