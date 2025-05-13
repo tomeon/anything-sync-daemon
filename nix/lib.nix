@@ -67,9 +67,11 @@ in
               configuration file as the value of the {env}`WHATTOSYNC` array
               variable.
 
-              **Note** that the {command}`anything-sync-daemon` configuration
-              file is a Bash script.  Please ensure that you appropriately
-              shell-quote entries in the {option}`whatToSync` list.
+              ::: {.note}
+              The {command}`anything-sync-daemon` configuration file is a Bash
+              script.  Please ensure that you appropriately shell-quote entries
+              in the {option}`whatToSync` list.
+              :::
             '';
             example = [
               "\"\${XDG_CACHE_HOME}/something-or-other\""
