@@ -11,7 +11,7 @@ Type=oneshot
 RemainAfterExit=yes
 Environment="DEBUG=1"
 ExecStart=/usr/bin/anything-sync-daemon sync
-ExecStop=/usr/bin/anything-sync-daemon unsync
+ExecStopPost=/usr/bin/anything-sync-daemon unsync
 
 # asd stores files in this directory that need to last beyond the lifetime of
 # this oneshot service.
