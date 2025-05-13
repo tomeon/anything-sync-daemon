@@ -18,7 +18,6 @@
 
         asd-lib = import ./lib.nix {inherit lib;};
 
-        inherit (asd-lib.options) mkDebugOption mkPackageOption mkResyncTimerOption;
         inherit (asd-lib.generators.hm) mkAsdService mkAsdResyncService mkAsdResyncTimer;
 
         cfg = config.services.asd;
