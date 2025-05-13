@@ -18,7 +18,7 @@ BSHDIR = $(PREFIX)/share/bash-completion/completions
 COMPRESS_MAN = 1
 
 PANDOC = pandoc
-RM = rm
+RM = rm -f
 SED = sed
 INSTALL = install -p
 INSTALL_PROGRAM = $(INSTALL) -m755
