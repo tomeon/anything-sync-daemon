@@ -33,6 +33,7 @@
           rc, output = (1, "unknown error")
 
           def _wait_for_start_job_as(_):
+            nonlocal rc, output
             rc, output = self.start_job_as(jobname)
             return (rc == 0)
 
