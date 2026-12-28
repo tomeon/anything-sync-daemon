@@ -12,7 +12,7 @@ package
 
 
 *Default:*
-` "pkgs.anything-sync-daemon" `
+The ` anything-sync-daemon ` package from this flake\.
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -32,7 +32,10 @@ boolean
 
 
 *Default:*
-` true `
+
+```nix
+true
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -56,12 +59,18 @@ non-empty string
 
 
 *Default:*
-` "1h" `
+
+```nix
+"1h"
+```
 
 
 
 *Example:*
-` "1h 30min" `
+
+```nix
+"1h 30min"
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -83,7 +92,10 @@ submodule
 
 
 *Default:*
-` { } `
+
+```nix
+{ }
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -104,12 +116,18 @@ boolean
 
 
 *Default:*
-` false `
+
+```nix
+false
+```
 
 
 
 *Example:*
-` true `
+
+```nix
+true
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -130,7 +148,7 @@ package
 
 
 *Default:*
-` "pkgs.anything-sync-daemon" `
+The ` anything-sync-daemon ` package from this flake\.
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -154,7 +172,10 @@ null or (unsigned integer, meaning >=0)
 
 
 *Default:*
-` null `
+
+```nix
+null
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -172,12 +193,15 @@ file used as ` ASDCONF ` in the generated
 
 
 *Type:*
-path *(read only)*
+absolute path *(read only)*
 
 
 
 *Default:*
-` <derivation asd.conf> `
+
+```nix
+<derivation asd.conf>
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -199,7 +223,10 @@ boolean
 
 
 *Default:*
-` true `
+
+```nix
+true
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -221,7 +248,10 @@ strings concatenated with “\\n”
 
 
 *Default:*
-` "" `
+
+```nix
+""
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -245,12 +275,69 @@ non-empty string
 
 
 *Default:*
-` "1h" `
+
+```nix
+"1h"
+```
 
 
 
 *Example:*
-` "1h 30min" `
+
+```nix
+"1h 30min"
+```
+
+*Declared by:*
+ - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
+
+
+
+## services\.asd\.system\.sudoRules
+
+
+
+Rules appropriate for inclusion in the NixOS
+` security.sudo.extraRules ` list when ` useOverlayFS ` is in
+effect\.
+
+
+
+*Type:*
+list of unspecified value *(read only)*
+
+
+
+*Default:*
+
+```nix
+[ ]
+```
+
+*Declared by:*
+ - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
+
+
+
+## services\.asd\.system\.sudoUsers
+
+
+
+List of users that are allowed commands matching those specified in
+` sudoRules.commands `\.
+
+
+
+*Type:*
+(list of non-empty string) or non-empty string convertible to it
+
+
+
+*Default:*
+
+```nix
+[ ]
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -276,7 +363,10 @@ boolean
 
 
 *Default:*
-` false `
+
+```nix
+false
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -292,25 +382,28 @@ Will be injected into the ` anything-sync-daemon `
 configuration file as the value of the ` WHATTOSYNC ` array
 variable\.
 
-**Note** that the ` anything-sync-daemon ` configuration
-file is a Bash script\.  Please ensure that you appropriately
-shell-quote entries in the ` whatToSync ` list\.
+**Note:** The ` anything-sync-daemon ` configuration file is a Bash
+script\.  Please ensure that you appropriately shell-quote entries
+in the ` whatToSync ` list\.
 
 
 
 *Type:*
-list of path
+list of absolute path
 
 
 
 *Default:*
-` [ ] `
+
+```nix
+[ ]
+```
 
 
 
 *Example:*
 
-```
+```nix
 [
   "\"\${XDG_CACHE_HOME}/something-or-other\""
   "~/.stuff"
@@ -337,7 +430,10 @@ submodule
 
 
 *Default:*
-` { } `
+
+```nix
+{ }
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -358,12 +454,18 @@ boolean
 
 
 *Default:*
-` false `
+
+```nix
+false
+```
 
 
 
 *Example:*
-` true `
+
+```nix
+true
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -384,7 +486,7 @@ package
 
 
 *Default:*
-` "pkgs.anything-sync-daemon" `
+The ` anything-sync-daemon ` package from this flake\.
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -408,7 +510,10 @@ null or (unsigned integer, meaning >=0)
 
 
 *Default:*
-` null `
+
+```nix
+null
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -426,12 +531,15 @@ file used as ` ASDCONF ` in the generated
 
 
 *Type:*
-path *(read only)*
+absolute path *(read only)*
 
 
 
 *Default:*
-` <derivation asd.conf> `
+
+```nix
+<derivation asd.conf>
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -453,7 +561,10 @@ boolean
 
 
 *Default:*
-` true `
+
+```nix
+true
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -475,7 +586,10 @@ strings concatenated with “\\n”
 
 
 *Default:*
-` "" `
+
+```nix
+""
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -499,12 +613,69 @@ non-empty string
 
 
 *Default:*
-` "1h" `
+
+```nix
+"1h"
+```
 
 
 
 *Example:*
-` "1h 30min" `
+
+```nix
+"1h 30min"
+```
+
+*Declared by:*
+ - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
+
+
+
+## services\.asd\.user\.sudoRules
+
+
+
+Rules appropriate for inclusion in the NixOS
+` security.sudo.extraRules ` list when ` useOverlayFS ` is in
+effect\.
+
+
+
+*Type:*
+list of unspecified value *(read only)*
+
+
+
+*Default:*
+
+```nix
+[ ]
+```
+
+*Declared by:*
+ - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
+
+
+
+## services\.asd\.user\.sudoUsers
+
+
+
+List of users that are allowed commands matching those specified in
+` sudoRules.commands `\.
+
+
+
+*Type:*
+(list of non-empty string) or non-empty string convertible to it
+
+
+
+*Default:*
+
+```nix
+[ ]
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -530,7 +701,10 @@ boolean
 
 
 *Default:*
-` false `
+
+```nix
+false
+```
 
 *Declared by:*
  - [nix/nixos-modules\.nix](/nix/nixos-modules.nix)
@@ -546,25 +720,28 @@ Will be injected into the ` anything-sync-daemon `
 configuration file as the value of the ` WHATTOSYNC ` array
 variable\.
 
-**Note** that the ` anything-sync-daemon ` configuration
-file is a Bash script\.  Please ensure that you appropriately
-shell-quote entries in the ` whatToSync ` list\.
+**Note:** The ` anything-sync-daemon ` configuration file is a Bash
+script\.  Please ensure that you appropriately shell-quote entries
+in the ` whatToSync ` list\.
 
 
 
 *Type:*
-list of path
+list of absolute path
 
 
 
 *Default:*
-` [ ] `
+
+```nix
+[ ]
+```
 
 
 
 *Example:*
 
-```
+```nix
 [
   "\"\${XDG_CACHE_HOME}/something-or-other\""
   "~/.stuff"
