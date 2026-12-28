@@ -33,6 +33,24 @@ in
           to seconds if omitted.
         '';
       };
+
+      mkSudoRulesOption = self.options.mkOptionWithDefaults {
+        type = types.listOf types.unspecified;
+        readOnly = true;
+        description = ''
+          Rules appropriate for inclusion in the NixOS
+          `security.sudo.extraRules` list when {option}`useOverlayFS` is in
+          effect.
+        '';
+      };
+
+      mkSudoUsersOption = self.options.mkOptionWithDefaults {
+        type = types.coercedTo types.nonEmptyStr lib.toList (types.listOf types.nonEmptyStr);
+        description = ''
+          List of users that are allowed commands matching those specified in
+          {option}`sudoRules.commands`.
+        '';
+      };
     };
 
     modules = {
@@ -137,6 +155,55 @@ in
 
                 ${config.extraConfig}
               '';
+          };
+
+          sudoRules = self.options.mkSudoRulesOption {
+            default = config.sudoRulesForUsers config.sudoUsers;
+          };
+
+          sudoRulesForUsers = mkOption {
+            type = types.deferredModule;
+            readOnly = true;
+            internal = true;
+            default = mod: {
+              options = {
+                sudoRules = self.options.mkSudoRulesOption {};
+
+                sudoUsers = self.options.mkSudoUsersOption {
+                  readOnly = true;
+                };
+              };
+
+              config = {
+                inherit (mod) sudoUsers;
+                sudoRules = lib.optionals (mod.config.sudoUsers != []) [
+                  {
+                    users = mod.config.sudoUsers;
+                    commands = [
+                      {
+                        command = "${config.package}/bin/asd-mount-helper";
+                        options = ["NOPASSWD" "SETENV"];
+                      }
+                    ];
+                  }
+                ];
+              };
+            };
+            apply = modules: sudoUsers:
+              (lib.evalModules {
+                modules = lib.toList modules;
+                prefix = ["sudoRulesForUsers"];
+                specialArgs = {
+                  inherit sudoUsers;
+                };
+                class = "sudoRulesForUsers";
+              })
+              .config
+              .sudoRules;
+          };
+
+          sudoUsers = self.options.mkSudoUsersOption {
+            default = [];
           };
         };
       };

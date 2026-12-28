@@ -18,7 +18,7 @@
 
         asd-lib = import ./lib.nix {inherit lib;};
 
-        inherit (asd-lib.options) mkDebugOption mkPackageOption mkResyncTimerOption;
+        inherit (asd-lib.options) mkDebugOption mkPackageOption mkResyncTimerOption mkSudoRulesOption mkSudoUsersOption;
         inherit (asd-lib.generators) mkAsdService mkAsdResyncService mkAsdResyncTimer;
 
         cfg = config.services.asd;
@@ -146,24 +146,21 @@
 
         security.sudo = {
           enable = true;
-          extraRules = [
-            {
-              users = [config.users.users.asduser.name];
-              commands = [
-                {
-                  command = "${cfg.package}/bin/asd-mount-helper";
-                  options = ["NOPASSWD" "SETENV"];
-                }
-
-                # Permit running `asd-mount-helper` as superuser in
-                # `check.sh`.
-                {
-                  command = "/run/current-system/sw/bin/asd-mount-helper";
-                  options = ["NOPASSWD" "SETENV"];
-                }
-              ];
-            }
-          ];
+          extraRules =
+            cfg.user.sudoRules
+            ++ [
+              {
+                users = [config.users.users.asduser.name];
+                commands = [
+                  # Permit running `asd-mount-helper` as superuser in
+                  # `check.sh`.
+                  {
+                    command = "/run/current-system/sw/bin/asd-mount-helper";
+                    options = ["NOPASSWD" "SETENV"];
+                  }
+                ];
+              }
+            ];
         };
 
         # `false` is the default; set it here anyway to document that we want
@@ -185,6 +182,7 @@
           common
 
           {
+            sudoUsers = asduser.name;
             whatToSync = [
               "${asduser.home}/what-to-sync"
             ];

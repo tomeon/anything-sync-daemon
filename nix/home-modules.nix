@@ -25,15 +25,18 @@
         _file = ./home-modules.nix;
 
         options.services.asd = mkOption {
-          type = types.submodule (lib.const {
+          type = types.submodule (mod: {
             imports = [asd-lib.modules.instance];
-            _module.args = {
-              inherit lib pkgs;
-              context = {
-                package = perSystem.config.packages.anything-sync-daemon;
-                debug = true;
-                resyncTimer = "1h";
+            config = {
+              _module.args = {
+                inherit lib pkgs;
+                context = {
+                  package = perSystem.config.packages.anything-sync-daemon;
+                  debug = true;
+                  resyncTimer = "1h";
+                };
               };
+              sudoUsers = config.home.username;
             };
           });
           default = {};
