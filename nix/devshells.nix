@@ -21,6 +21,29 @@
           }
 
           {
+            name = "act-privileged";
+            category = "testing";
+            help = "Run `act` with sufficient privileges to launch systemd and create bind mounts";
+            command = ''
+              declare -a container_options=(
+                -v /sys/fs/cgroup:/sys/fs/cgroup:ro
+                --tmpfs /tmp
+                --tmpfs /run
+                --cap-add SYS_ADMIN
+                --security-opt 'unmask=/proc/*'
+                --entrypoint /sbin/init
+              );
+
+              if [[ -c /dev/kvm ]]; then
+                container_options+=(--device /dev/kvm)
+              fi
+
+              DOCKER_HOST="''${DOCKER_HOST:-unix:///run/podman/podman.sock}" \
+                exec -a "$0" act --container-options "''${container_options[*]@Q}" "$@"
+            '';
+          }
+
+          {
             name = "fmt";
             category = "linting";
             help = "Lint and format this project's shell and Nix code";
