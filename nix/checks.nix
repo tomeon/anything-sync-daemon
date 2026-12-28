@@ -13,7 +13,7 @@
       from typing import cast, Optional, Tuple
 
       # To satisfy the type checker
-      class MachineAugmented(Machine):
+      class QemuMachineAugmented(QemuMachine):
         def journalctl_as(self, q: str) -> str:
           return ""
 
@@ -50,12 +50,12 @@
         def journalctl_as(self, q):
           return self.succeed(f'journalctl {q}')
 
-        start_job_as = Machine.start_job
-        stop_job_as = Machine.stop_job
-        succeed_as = Machine.succeed
-        systemctl_as = Machine.systemctl
-        wait_for_unit_as = Machine.wait_for_unit
-        wait_until_succeeds_as = Machine.wait_until_succeeds
+        start_job_as = QemuMachine.start_job
+        stop_job_as = QemuMachine.stop_job
+        succeed_as = QemuMachine.succeed
+        systemctl_as = QemuMachine.systemctl
+        wait_for_unit_as = QemuMachine.wait_for_unit
+        wait_until_succeeds_as = QemuMachine.wait_until_succeeds
       ''}
 
       ${lib.optionalString (user != "root") ''
@@ -85,19 +85,20 @@
           return self.wait_until_succeeds(wrap_command(command), timeout=timeout)
       ''}
 
-      Machine.journalctl_as = journalctl_as # type: ignore
-      Machine.start_job_as = start_job_as # type: ignore
-      Machine.stop_job_as = stop_job_as # type: ignore
-      Machine.succeed_as = succeed_as # type: ignore
-      Machine.systemctl_as = systemctl_as # type: ignore
-      Machine.wait_for_start_job_as = MachineAugmented.wait_for_start_job_as # type: ignore
-      Machine.wait_for_unit_as = wait_for_unit_as # type: ignore
-      Machine.wait_until_succeeds_as = wait_until_succeeds_as # type: ignore
+      QemuMachine.journalctl_as = journalctl_as # type: ignore
+      QemuMachine.start_job_as = start_job_as # type: ignore
+      QemuMachine.stop_job_as = stop_job_as # type: ignore
+      QemuMachine.succeed_as = succeed_as # type: ignore
+      QemuMachine.systemctl_as = systemctl_as # type: ignore
+      QemuMachine.wait_for_start_job_as = QemuMachineAugmented.wait_for_start_job_as # type: ignore
+      QemuMachine.wait_for_unit_as = wait_for_unit_as # type: ignore
+      QemuMachine.wait_until_succeeds_as = wait_until_succeeds_as # type: ignore
+
+      # Stop the type-checker from complaining about calling our monkeypatched
+      # methods.
+      asd: QemuMachineAugmented = cast(QemuMachineAugmented, asd)
 
       start_all()
-
-      # Stop MyPy from complaining about calling our monkeypatched methods
-      asd = cast(MachineAugmented, asd)
 
       ${lib.optionalString (user == "root") ''
         asd.succeed('${./check.sh} setup foo bar baz')
