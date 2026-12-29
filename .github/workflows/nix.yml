@@ -19,9 +19,9 @@ jobs:
           - anything-sync-daemon-home-manager
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Nix
-        uses: nixbuild/nix-quick-install-action@v25
+        uses: nixbuild/nix-quick-install-action@v36
         with:
           # Empty `build-users-group` definition required in order to test this
           # under `act`, at least when using "medium size" images.
@@ -40,14 +40,14 @@ jobs:
         # Don't restore/cache when running locally.
         # https://github.com/nektos/act#skipping-steps
         if: "${{ !env.ACT }}"
-        uses: nix-community/cache-nix-action@v4
+        uses: nix-community/cache-nix-action@v7
         with:
-          key: "cache-${{ matrix.system }}-${{ hashFiles('**/*.nix', 'flake.lock') }}"
-          restore-keys: |
-            cache-${{ matrix.system }}-
-          purge-caches: true
-          purge-created: true
-          purge-key: "cache-${{ matrix.system }}-"
+          primary-key: "cache-${{ matrix.system }}-${{ hashFiles('**/*.nix', 'flake.lock') }}"
+          restore-prefixes-first-match: "cache-${{ matrix.system }}-"
+          gc-max-store-size-linux: "1G"
+          purge: true
+          purge-prefixes: "cache-${{ matrix.system }}-"
+          purge-created: 0
       # Build the test driver for debugging purposes.  To run the driver, enter
       # the `act` container (`docker exec act-<...> bash`) and execute
       # `./driver/bin/nixos-test-driver -I`.
