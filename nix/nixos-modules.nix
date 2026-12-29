@@ -166,7 +166,7 @@
         # `false` is the default; set it here anyway to document that we want
         # user processes (e.g. `asd-resync`) to persist after the user
         # session closes.
-        services.logind.killUserProcesses = false;
+        services.logind.settings.Login.KillUserProcesses = false;
 
         services.asd.system = lib.mkMerge [
           common
